@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>La Primera Revolució Industrial</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Chosen Palette: Warm Neutrals (bg-gray-50, text-gray-800, primary-indigo-700, accent-indigo-600) -->
+    <!-- Application Structure Plan: S'ha dissenyat una SPA de 'scroll' vertical amb una navegació superior fixa (#inicis, #sectors, #sistema-fabril). Aquesta estructura s'ha triat en lloc de pestanyes per crear un flux narratiu, guiant l'usuari cronològicament des de la innovació inicial (vapor), passant per la seva aplicació als sectors clau (tèxtil, siderúrgia), fins a l'impacte social (sistema fabril). Això reflecteix un enfocament de 'storytelling' que fa més digerible la informació complexa de l'informe. Les interaccions clau inclouen un diagrama interactiu (vapor), pestanyes per filtrar els dos sectors clau i gràfics dinàmics per visualitzar el creixement. És més fàcil d'utilitzar que una estructura rígida semblant a un informe. -->
+    <!-- Visualization & Content Choices: [Informe: Màquina de Vapor -> Objectiu: Explicar mecanisme -> Viz: Diagrama HTML/CSS amb 'tooltips' -> Interacció: 'Hover' -> Justificació: Més interactiu que una imatge estàtica -> Mètode: HTML/Tailwind/JS], [Informe: Invencions Tèxtils/Siderúrgia -> Objectiu: Mostrar progrés cronològic -> Viz: Línia de temps horitzontal -> Interacció: Progressió visual -> Justificació: Mostra clarament la seqüència -> Mètode: HTML/Tailwind], [Informe: Creixement Productivitat -> Objectiu: Quantificar impacte -> Viz: Gràfic de línies (Tèxtil), Gràfic de barres (Ferro/Carbó) -> Interacció: 'Tooltips' en 'hover' -> Justificació: Visualitza la "revolució" en la producció -> Mètode: Chart.js (Canvas)], [Informe: Sistema Domèstic vs. Fabril -> Objectiu: Comparar -> Viz: Targetes costat a costat -> Interacció: Botó/Pestanya per canviar -> Justificació: Comparació directa ressalta diferències -> Mètode: HTML/Tailwind/JS], [Informe: Flux de treball de la fàbrica -> Objectiu: Explicar procés -> Viz: Diagrama de flux HTML/CSS -> Interacció: Ajuda visual estàtica -> Justificació: Simplifica el diagrama complex de l'informe -> Mètode: HTML/Tailwind] -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        html {
+            scroll-behavior: smooth;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+        .tooltip-target {
+            position: relative;
+            cursor: pointer;
+        }
+        .tooltip-text {
+            visibility: hidden;
+            width: 200px;
+            background-color: #333;
+            color: #fff;
+            text-align: center;
+            border-radius: 6px;
+            padding: 5px 10px;
+            position: absolute;
+            z-index: 10;
+            bottom: 125%;
+            left: 50%;
+            margin-left: -100px;
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 0.875rem;
+        }
+        .tooltip-target:hover .tooltip-text {
+            visibility: visible;
+            opacity: 1;
+        }
+        .nav-link {
+            padding: 0.5rem 1rem;
+            border-radius: 0.375rem;
+            transition: background-color 0.2s, color 0.2s;
+        }
+        .nav-link:hover, .nav-link.active {
+            background-color: #eef2ff;
+            color: #4338ca;
+        }
+        .tab-btn {
+            padding: 0.5rem 1rem;
+            border-radius: 0.375rem;
+            font-weight: 500;
+            transition: background-color 0.2s, color 0.2s;
+        }
+        .tab-btn.active {
+            background-color: #4f46e5;
+            color: white;
+        }
+        .tab-btn:not(.active) {
+            background-color: #e0e7ff;
+            color: #4338ca;
+        }
+        .tab-btn:not(.active):hover {
+            background-color: #c7d2fe;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 font-sans leading-relaxed">
+
+    <header class="bg-white shadow-md fixed top-0 left-0 right-0 z-50">
+        <nav class="container mx-auto max-w-7xl px-6 py-3 flex justify-between items-center">
+            <h1 class="text-2xl font-bold text-indigo-700">La Primera Revolució Industrial</h1>
+            <div class="hidden md:flex space-x-2">
+                <a href="#inicis" class="nav-link">Inicis: El Vapor</a>
+                <a href="#sectors" class="nav-link">Sectors Clau</a>
+                <a href="#sistema-fabril" class="nav-link">El Sistema Fabril</a>
+            </div>
+            <div class="md:hidden">
+                <select id="mobileNav" class="border border-gray-300 rounded-md p-2 bg-white text-indigo-700">
+                    <option value="#inicis">Inicis: El Vapor</option>
+                    <option value="#sectors">Sectors Clau</option>
+                    <option value="#sistema-fabril">El Sistema Fabril</option>
+                </select>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container mx-auto max-w-7xl mt-24 md:mt-20 p-6">
+
+        <section id="inicis" class="pt-8 mb-16">
+            <h2 class="text-4xl font-bold text-indigo-700 mb-6 text-center">Inicis: L'Era del Vapor</h2>
+            <p class="text-lg text-gray-700 max-w-3xl mx-auto mb-10 text-center">
+                La Primera Revolució Industrial va començar amb un canvi fonamental en l'energia. Les forces tradicionals com l'aigua, el vent i els animals ja no eren suficients. La innovació clau va ser la màquina de vapor, que va transformar la capacitat de producció i es va convertir en el motor de la nova indústria.
+            </p>
+            
+            <div class="bg-white p-8 rounded-xl shadow-lg border border-gray-200">
+                <h3 class="text-3xl font-semibold text-gray-900 mb-6 text-center">La Màquina de Vapor de James Watt (1769)</h3>
+                <p class="text-center text-gray-600 mb-8">
+                    James Watt no va inventar la màquina de vapor, però la va perfeccionar de manera decisiva. La seva patent de 1769 introduïa un condensador separat que augmentava dràsticament l'eficiència i, crucialment, un mecanisme per convertir el moviment vertical del pistó en un moviment de gir. Això va permetre aplicar la força del vapor a tot tipus de màquines. Passeu el cursor per sobre dels components per saber-ne més.
+                </p>
+                
+                <div class="w-full max-w-4xl mx-auto p-6 bg-gray-100 rounded-lg">
+                    <div class="flex flex-col md:flex-row items-center justify-center space-y-4 md:space-y-0 md:space-x-4">
+                        <div class="tooltip-target w-full md:w-1/4 p-4 bg-red-200 rounded-lg text-center shadow">
+                            <span class="font-bold text-red-800">CALDERA</span>
+                            <div class="tooltip-text bg-red-700">Genera vapor cremant carbó per escalfar aigua.</div>
+                        </div>
+                        
+                        <div class="text-5xl font-bold text-gray-500 transform -rotate-90 md:rotate-0">&rarr;</div>
+                        
+                        <div class="tooltip-target w-full md:w-1/4 p-4 bg-blue-200 rounded-lg text-center shadow">
+                            <span class="font-bold text-blue-800">CILINDRE I PISTÓ</span>
+                            <div class="tooltip-text bg-blue-700">El vapor empeny el pistó, generant moviment.</div>
+                        </div>
+
+                        <div class="text-5xl font-bold text-gray-500 transform -rotate-90 md:rotate-0">&rarr;</div>
+
+                        <div class="tooltip-target w-full md:w-1/4 p-4 bg-green-200 rounded-lg text-center shadow">
+                            <span class="font-bold text-green-800">BIELA-MANOVELLA</span>
+                            <div class="tooltip-text bg-green-700">Converteix el moviment de vaivé en un moviment giratori.</div>
+                        </div>
+
+                        <div class="text-5xl font-bold text-gray-500 transform -rotate-90 md:rotate-0">&rarr;</div>
+
+                        <div class="tooltip-target w-full md:w-1/4 p-4 bg-yellow-200 rounded-lg text-center shadow">
+                            <span class="font-bold text-yellow-800">CONDENSADOR</span>
+                            <div class="tooltip-text bg-yellow-700">Refreda el vapor per crear un buit, augmentant l'eficiència (la gran innovació de Watt).</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mt-8">
+                    <h4 class="text-xl font-semibold text-gray-800 mb-3 text-center">Aplicacions Clau del Vapor:</h4>
+                    <ul class="flex flex-col md:flex-row justify-center space-y-2 md:space-y-0 md:space-x-6 text-center">
+                        <li class="bg-gray-100 p-3 rounded-md">🏭 Indústria Tèxtil</li>
+                        <li class="bg-gray-100 p-3 rounded-md">🚂 Ferrocarril</li>
+                        <li class="bg-gray-100 p-3 rounded-md">🚜 Maquinària Agrícola</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <section id="sectors" class="pt-8 mb-16">
+            <h2 class="text-4xl font-bold text-indigo-700 mb-6 text-center">Els Sectors Clau</h2>
+            <p class="text-lg text-gray-700 max-w-3xl mx-auto mb-10 text-center">
+                El vapor va actuar com a catalitzador, però la revolució es va materialitzar en dos sectors principals: la indústria tèxtil i la siderúrgia. Aquests sectors van ser els primers a mecanitzar-se i a aplicar les noves fonts d'energia, transformant la producció i l'economia. Exploreu cada sector per entendre les seves innovacions.
+            </p>
+            
+            <div class="flex justify-center space-x-4 mb-8">
+                <button id="btnTextil" class="tab-btn active">🏭 Indústria Tèxtil</button>
+                <button id="btnSiderurgia" class="tab-btn">⛏️ Siderúrgia i Mineria</button>
+            </div>
+
+            <div id="contentTextil" class="bg-white p-8 rounded-xl shadow-lg border border-gray-200">
+                <h3 class="text-3xl font-semibold text-gray-900 mb-4">La Indústria Tèxtil: El Domini del Cotó</h3>
+                <p class="text-gray-600 mb-6">
+                    El sector tèxtil, particularment el del cotó, va ser el pioner de la mecanització. El cotó, importat de les colònies, era més resistent i fàcil de tractar industrialment que la llana. Una sèrie d'invencions clau van automatitzar primer la filatura i després la teixidura, multiplicant la producció.
+                </p>
+                
+                <h4 class="text-xl font-semibold text-gray-800 mb-4">Línia de Temps de les Innovacions Tèxtils:</h4>
+                <div class="flex flex-col md:flex-row justify-between space-y-4 md:space-y-0 md:space-x-4 mb-8">
+                    <div class="flex-1 p-4 bg-gray-100 rounded-lg text-center">
+                        <div class="font-bold text-lg text-indigo-700">1733</div>
+                        <div class="text-gray-800">Llançadora Volant</div>
+                        <div class="text-sm text-gray-600">(John Kay)</div>
+                    </div>
+                    <div class="flex items-center justify-center text-2xl font-bold text-gray-400">&rarr;</div>
+                    <div class="flex-1 p-4 bg-gray-100 rounded-lg text-center">
+                        <div class="font-bold text-lg text-indigo-700">1764-1779</div>
+                        <div class="text-gray-800">Màquines de Filar</div>
+                        <div class="text-sm text-gray-600">(Spinning Jenny, Mule Jenny)</div>
+                    </div>
+                    <div class="flex items-center justify-center text-2xl font-bold text-gray-400">&rarr;</div>
+                    <div class="flex-1 p-4 bg-gray-100 rounded-lg text-center">
+                        <div class="font-bold text-lg text-indigo-700">1785</div>
+                        <div class="text-gray-800">Teler Mecànic</div>
+                        <div class="text-sm text-gray-600">(Edmund Cartwright)</div>
+                    </div>
+                </div>
+
+                <p class="text-center text-gray-600 mb-4">Aquestes innovacions van provocar un augment exponencial de la producció tèxtil, com mostra el gràfic següent (dades il·lustratives).</p>
+                <div class="chart-container">
+                    <canvas id="textileChart"></canvas>
+                </div>
+            </div>
+
+            <div id="contentSiderurgia" class="hidden bg-white p-8 rounded-xl shadow-lg border border-gray-200">
+                <h3 class="text-3xl font-semibold text-gray-900 mb-4">Siderúrgia i Mineria: Ferro i Carbó</h3>
+                <p class="text-gray-600 mb-6">
+                    La indústria siderúrgica necessitava un combustible més potent que el carbó vegetal. La solució va ser el carbó de coc (carbó mineral), que tenia un poder calorífic molt més gran. Això, combinat amb noves tècniques com la pudelació i la laminació, va permetre produir ferro de més qualitat en grans quantitats, essencial per a màquines i ferrocarrils. Més endavant, el convertidor Bessemer permetria la producció massiva d'acer.
+                </p>
+
+                <h4 class="text-xl font-semibold text-gray-800 mb-4">Línia de Temps de les Innovacions Siderúrgiques:</h4>
+                <div class="flex flex-col md:flex-row justify-between space-y-4 md:space-y-0 md:space-x-4 mb-8">
+                    <div class="flex-1 p-4 bg-gray-100 rounded-lg text-center">
+                        <div class="font-bold text-lg text-indigo-700">1709</div>
+                        <div class="text-gray-800">Ús del Carbó de Coc</div>
+                        <div class="text-sm text-gray-600">(Abraham Darby)</div>
+                    </div>
+                    <div class="flex items-center justify-center text-2xl font-bold text-gray-400">&rarr;</div>
+                    <div class="flex-1 p-4 bg-gray-100 rounded-lg text-center">
+                        <div class="font-bold text-lg text-indigo-700">1783</div>
+                        <div class="text-gray-800">Pudelació i Laminatge</div>
+                        <div class="text-sm text-gray-600">(Perfeccionament)</div>
+                    </div>
+                    <div class="flex items-center justify-center text-2xl font-bold text-gray-400">&rarr;</div>
+                    <div class="flex-1 p-4 bg-gray-100 rounded-lg text-center">
+                        <div class="font-bold text-lg text-indigo-700">Mitjan S. XIX</div>
+                        <div class="text-gray-800">Convertidor Bessemer</div>
+                        <div class="text-sm text-gray-600">(Henry Bessemer)</div>
+                    </div>
+                </div>
+
+                <p class="text-center text-gray-600 mb-4">La demanda de carbó per a les màquines de vapor i la siderúrgia es va disparar, impulsant la producció de ferro i carbó (dades il·lustratives).</p>
+                <div class="chart-container">
+                    <canvas id="ironChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <section id="sistema-fabril" class="pt-8 mb-16">
+            <h2 class="text-4xl font-bold text-indigo-700 mb-6 text-center">El Nou Sistema Fabril</h2>
+            <p class="text-lg text-gray-700 max-w-3xl mx-auto mb-10 text-center">
+                La conseqüència organitzativa més gran de la industrialització va ser l'aparició de la fàbrica. Aquest nou sistema va substituir la producció artesanal i el "domestic system" (treball a domicili). La fàbrica va canviar no només com es produïa, sinó com es vivia i es treballava.
+            </p>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-10">
+                <div class="bg-white p-6 rounded-xl shadow border border-gray-200">
+                    <h3 class="text-2xl font-semibold text-gray-900 mb-3">Sistema Domèstic (Preindustrial)</h3>
+                    <ul class="list-disc list-inside space-y-2 text-gray-700">
+                        <li>Treball manual a casa (rural).</li>
+                        <li>L'artesà controla el ritme de treball.</li>
+                        <li>Eines senzilles, propietat del treballador.</li>
+                        <li>Un comerciant proporciona matèria primera.</li>
+                        <li>Producció dispersa i limitada.</li>
+                    </ul>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-lg border-2 border-indigo-400">
+                    <h3 class="text-2xl font-semibold text-indigo-700 mb-3">Sistema Fabril (Industrial)</h3>
+                    <ul class="list-disc list-inside space-y-2 text-gray-700">
+                        <li>Treball concentrat a la fàbrica (urbana).</li>
+                        <li>Horari rígid i disciplina imposada per la màquina.</li>
+                        <li>Grans màquines, propietat de l'empresari.</li>
+                        <li>Noves fonts d'energia (vapor).</li>
+                        <li>Divisió del treball i producció en sèrie.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="bg-white p-8 rounded-xl shadow-lg border border-gray-200">
+                <h3 class="text-3xl font-semibold text-gray-900 mb-6 text-center">Característiques Clau de la Fàbrica</h3>
+                <p class="text-center text-gray-600 mb-8">El sistema fabril es defineix per la interconnexió de tres elements clau que van portar a un augment massiu de la productivitat i a una reducció de costos.</p>
+                
+                <div class="flex flex-col md:flex-row items-stretch justify-center space-y-4 md:space-y-0 md:space-x-4">
+                    <div class="flex-1 p-6 bg-gray-100 rounded-lg text-center flex flex-col items-center justify-center">
+                        <div class="text-4xl mb-3">⚙️</div>
+                        <h4 class="text-xl font-bold text-gray-800">Mecanització</h4>
+                        <p class="text-gray-600">Ús de màquines per reemplaçar el treball manual.</p>
+                    </div>
+                    
+                    <div class="flex items-center justify-center text-4xl font-bold text-gray-400">+</div>
+                    
+                    <div class="flex-1 p-6 bg-gray-100 rounded-lg text-center flex flex-col items-center justify-center">
+                        <div class="text-4xl mb-3">🔥</div>
+                        <h4 class="text-xl font-bold text-gray-800">Noves Fonts d'Energia</h4>
+                        <p class="text-gray-600">Principalment el vapor, que mou les màquines.</p>
+                    </div>
+
+                    <div class="flex items-center justify-center text-4xl font-bold text-gray-400">+</div>
+
+                    <div class="flex-1 p-6 bg-gray-100 rounded-lg text-center flex flex-col items-center justify-center">
+                        <div class="text-4xl mb-3">👩‍🏭👨‍🏭</div>
+                        <h4 class="text-xl font-bold text-gray-800">Divisió del Treball</h4>
+                        <p class="text-gray-600">Cada obrer s'especialitza en una petita part del procés.</p>
+                    </div>
+                </div>
+                
+                <div class="text-center mt-8">
+                    <div class="text-5xl font-bold text-gray-500">&darr;</div>
+                    <div class="mt-4 p-6 bg-green-100 text-green-800 rounded-lg max-w-md mx-auto shadow">
+                        <h4 class="text-2xl font-bold">RESULTAT:</h4>
+                        <p class="text-lg">Augment de la Productivitat i Reducció de Costos.</p>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <footer class="bg-gray-800 text-gray-300 p-6 text-center mt-16">
+        <p>&copy; 2025 Aplicació Interactiva sobre la Revolució Industrial.</p>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            
+            const btnTextil = document.getElementById('btnTextil');
+            const btnSiderurgia = document.getElementById('btnSiderurgia');
+            const contentTextil = document.getElementById('contentTextil');
+            const contentSiderurgia = document.getElementById('contentSiderurgia');
+
+            btnTextil.addEventListener('click', () => {
+                contentTextil.style.display = 'block';
+                contentSiderurgia.style.display = 'none';
+                btnTextil.classList.add('active');
+                btnSiderurgia.classList.remove('active');
+            });
+
+            btnSiderurgia.addEventListener('click', () => {
+                contentTextil.style.display = 'none';
+                contentSiderurgia.style.display = 'block';
+                btnSiderurgia.classList.add('active');
+                btnTextil.classList.remove('active');
+            });
+
+            const mobileNav = document.getElementById('mobileNav');
+            mobileNav.addEventListener('change', (e) => {
+                window.location.hash = e.target.value;
+            });
+            
+            const createTextileChart = () => {
+                const ctx = document.getElementById('textileChart').getContext('2d');
+                new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: ['1700', '1733', '1779', '1785'],
+                        datasets: [{
+                            label: 'Productivitat Tèxtil (Unitats Il·lustratives)',
+                            data: [10, 25, 60, 100],
+                            borderColor: '#4f46e5',
+                            backgroundColor: 'rgba(79, 70, 229, 0.1)',
+                            fill: true,
+                            tension: 0.1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            tooltip: {
+                                callbacks: {
+                                    label: (context) => `${context.dataset.label}: ${context.parsed.y}`
+                                }
+                            }
+                        }
+                    }
+                });
+            };
+
+            const createIronChart = () => {
+                const ctx = document.getElementById('ironChart').getContext('2d');
+                new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['1740', '1780', '1800', '1850'],
+                        datasets: [{
+                            label: 'Producció de Carbó (Milers de Tones Il·lustratives)',
+                            data: [5, 12, 20, 50],
+                            backgroundColor: '#374151',
+                        }, {
+                            label: 'Producció de Ferro (Milers de Tones Il·lustratives)',
+                            data: [2, 6, 15, 30],
+                            backgroundColor: '#6b7280',
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                beginAtZero: true
+                            }
+                        },
+                        plugins: {
+                            tooltip: {
+                                callbacks: {
+                                    label: (context) => `${context.dataset.label}: ${context.parsed.y}`
+                                }
+                            }
+                        }
+                    }
+                });
+            };
+
+            createTextileChart();
+            createIronChart();
+
+        });
+    </script>
+</body>
+</html>
